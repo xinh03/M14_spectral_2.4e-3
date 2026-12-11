@@ -1,0 +1,69 @@
+{
+  "schema_version": "1.0.0",
+  "model_name": "M8BidirectionalMoleculeFragmentDelta-4Class",
+  "data_lock": {
+    "train": {
+      "path": "data/processed/application/m7/support_sets/S300k.parquet",
+      "rows": 300000,
+      "sha256": "4e118639dd4aae11bb1950d8933a1b21ce6ec2ff18129dbaee444b8728cedde2"
+    },
+    "calibration": {
+      "path": "data/processed/application/m7/support_sets/inner_calibration.parquet",
+      "rows": 30311,
+      "sha256": "142fbf5c347199e8a93cb497c9d2745e7229076df20faaf8c5b7f58083b3c484"
+    },
+    "validation": {
+      "path": "data/processed/application/m7/support_sets/inner_validation.parquet",
+      "rows": 104610,
+      "sha256": "75a5575275c8b2a3f945e66c5e70ae5b57c6464e172b35e810114ae15bcc685d"
+    },
+    "old_test_status": "retired_contaminated_for_m7_and_all_successors",
+    "pristine_final_test_available": false
+  },
+  "frozen_features": {
+    "graphmvp_manifest_sha256": "20c815ac45d229df8905d27b78936100ccea165654feb03e2b43821421de626f",
+    "esm2_pooled_manifest_sha256": "4b019cde6be8421530df5aa691fd82a5b3c4c9b71e2b6831709559ebfd032f0d",
+    "esm2_pooled_cache_sha256": "6acdf7e289abf041014db6465d527e9eb9f71842faad96a67d2aa021498927c5",
+    "topology_fragment_manifest_sha256": "21d8fb677f7a822e276bbb9843758d1ebc705a8f4db332220b4a81ca6d26af62",
+    "topology_fragment_entries": 266184
+  },
+  "architecture": {
+    "atom_input_dim": 300,
+    "protein_input_dim": 480,
+    "dimension": 384,
+    "heads": 8,
+    "interaction_layers": 3,
+    "protein_latents": 16,
+    "protein_layers": 2,
+    "mpnn_per_interaction": 1,
+    "fragment_cross_layers": 1,
+    "endpoint_dim": 16,
+    "dropout": 0.1,
+    "class_count": 4,
+    "class_swap_permutation": [3, 2, 1, 0]
+  },
+  "optimization": {
+    "optimizer": "AdamW",
+    "learning_rate": 0.0003,
+    "pretrained_lr_scale": 0.3333333333,
+    "transferred_parameter_learning_rate": 0.0001,
+    "search_learning_rates": [0.0001, 0.0003],
+    "search_interaction_layers": [2, 3],
+    "search_pretrained_lr_scales": [1.0, 0.3333333333],
+    "weight_decay": 0.0001,
+    "huber_delta": 0.5,
+    "classification_loss_weight": 0.2,
+    "gradient_clip_norm": 1.0,
+    "precision": "bfloat16_train_fp32_formal_eval",
+    "per_gpu_batch_size": 128,
+    "world_size": 2,
+    "global_batch_size": 256,
+    "epochs": 10,
+    "minimum_epochs": 6,
+    "patience": 4,
+    "selection_metric": "validation_r2",
+    "seed": 20260831,
+    "warm_start_checkpoint": "results/application/modeling/m7_graphmvp_cross_attention_4class/scale_S300k_best_config/best.pt",
+    "warm_start_checkpoint_sha256": "d4d0a26613b7035d2ead9dbf061f7fe77472c59058e1e84aa62cd9aeb9063e60"
+  }
+}

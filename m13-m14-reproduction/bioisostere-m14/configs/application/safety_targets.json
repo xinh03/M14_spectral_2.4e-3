@@ -1,0 +1,34 @@
+{
+  "schema_version": "1.0.0",
+  "scope_note_zh": "第一版仅统计这些靶点上的历史活性变化；靶点活性不等同于临床副作用或真实ADME性质。",
+  "groups": [
+    {
+      "id": "cardiac_ion_channel",
+      "label_zh": "心脏离子通道",
+      "target_ids": ["CHEMBL240"],
+      "name_patterns": ["KCNH2", "KCNE1", "KCNQ1"],
+      "interpretation_zh": "活性增强可能提示离子通道脱靶风险增加，但不能直接推断临床心脏毒性。"
+    },
+    {
+      "id": "cyp_ddi",
+      "label_zh": "CYP与药物相互作用",
+      "target_ids": ["CHEMBL3356", "CHEMBL3622", "CHEMBL3721", "CHEMBL3397", "CHEMBL289", "CHEMBL340"],
+      "name_patterns": ["Cytochrome P450 1A2", "Cytochrome P450 2C19", "Cytochrome P450 2C8", "Cytochrome P450 2C9", "Cytochrome P450 2D6", "Cytochrome P450 3A4"],
+      "interpretation_zh": "只表示CYP靶点活性变化，不能当作代谢稳定性、清除率或代谢物风险结论。"
+    },
+    {
+      "id": "transporter",
+      "label_zh": "药物转运体",
+      "target_ids": ["CHEMBL4302", "CHEMBL5393", "CHEMBL1641348", "CHEMBL1697668", "CHEMBL1743121", "CHEMBL1743124"],
+      "name_patterns": ["ABCB1", "ABCG2", "Organic anion transporter", "organic anion transporter", "organic cation transporter"],
+      "interpretation_zh": "转运体活性变化是潜在相互作用信号，不等同于人体暴露变化。"
+    },
+    {
+      "id": "xenosensor",
+      "label_zh": "异物感受与核受体",
+      "target_ids": ["CHEMBL3201"],
+      "name_patterns": ["Aryl hydrocarbon receptor", "Pregnane X receptor", "Constitutive androstane receptor"],
+      "interpretation_zh": "受体活性变化可作为酶诱导相关线索，仍需专门实验验证。"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.pt
+*.pth
+*.parquet
+*.lmdb
+*.npz
+*.h5
+*.bin
+*.safetensors
+data/
+runs/

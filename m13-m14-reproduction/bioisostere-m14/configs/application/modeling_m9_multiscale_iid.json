@@ -1,0 +1,71 @@
+{
+  "schema_version": "1.0.0",
+  "model_name": "M9MultiScaleBidirectionalDelta-4Class",
+  "development_protocol": {
+    "train": "data/processed/application/m9/iid_development/iid_train.parquet",
+    "validation": "data/processed/application/m9/iid_development/iid_validation.parquet",
+    "calibration": "data/processed/application/m9/iid_development/iid_calibration.parquet",
+    "frozen_capability_test": "data/processed/application/m7/support_sets/inner_validation.parquet",
+    "selection_uses_capability_test": false,
+    "split_unit": "model_visible_input_group",
+    "stratification": [
+      "quality_tier",
+      "standard_type",
+      "activity_four_class"
+    ]
+  },
+  "architecture": {
+    "dimension": 384,
+    "heads": 8,
+    "interaction_layers": 3,
+    "protein_latents": 16,
+    "protein_layers": 2,
+    "protein_token_mode": "pooled_mean_max",
+    "fragment_cross_layers": 1,
+    "shell_hops": 0,
+    "readout": [
+      "fragment",
+      "whole_molecule",
+      "updated_protein"
+    ],
+    "readout_fusion": "function_preserving_zero_initialized_gated_residual",
+    "implemented_but_not_selected": [
+      "dynamic_fragment_boundary_shell_hops_2",
+      "residue_segment_mean_128"
+    ],
+    "direction_constraint": "exact_antisymmetric_regression_and_equivariant_4class"
+  },
+  "training": {
+    "seed": 20260801,
+    "optimizer": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "scheduler": "CosineAnnealingLR",
+    "epochs": 3,
+    "minimum_epochs": 3,
+    "patience": 3,
+    "per_gpu_batch_size": 512,
+    "evaluation_batch_size": 1024,
+    "gpu_count": 1,
+    "precision": "bf16",
+    "regression_loss": "Huber(delta=0.5)",
+    "classification_loss": "class_weighted_cross_entropy",
+    "classification_loss_weight": 0.2,
+    "evidence_weighting": false,
+    "warm_start_checkpoint": "results/application/modeling/m9_protocol/baseline_m8_iid_random_seed20260801_b256/best.pt",
+    "pretrained_parameter_lr_scale": 0.3333333333,
+    "gradient_clip_norm": 1.0
+  },
+  "selection": {
+    "primary_metric": "iid_validation_r2",
+    "secondary_metrics": [
+      "iid_validation_mae",
+      "iid_validation_4class_mcc",
+      "iid_validation_4class_macro_f1"
+    ],
+    "minimum_material_improvement": {
+      "r2_absolute": 0.02,
+      "mae_absolute_reduction": 0.01
+    }
+  }
+}

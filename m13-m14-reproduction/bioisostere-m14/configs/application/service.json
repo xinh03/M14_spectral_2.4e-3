@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0.0",
+  "data_version": "ChEMBL 37 same-assay MMP 2026-07-30",
+  "workspace_database": "data/interim/bioisostere_workspace.sqlite",
+  "service_index": "data/processed/application/service_index.sqlite",
+  "raw_database": "data/raw/chembl_37/chembl_37.db",
+  "local_environment_index": "data/processed/application/local_environment_stats.sqlite",
+  "max_input_length": 2000,
+  "max_structure_length": 200000,
+  "max_sites": 0,
+  "max_context_candidates": 5000,
+  "default_result_limit": 30,
+  "max_result_limit": 100,
+  "improving_delta": 0.5,
+  "conserving_delta": 0.3,
+  "public_pair_count": 10,
+  "public_assay_count": 3,
+  "public_target_count": 4,
+  "public_context_count": 3,
+  "activity_change_model_enabled": true,
+  "activity_change_release_mode": "released",
+  "activity_change_release_manifest": "results/application/modeling/m13_serving_release/release_manifest.json"
+}

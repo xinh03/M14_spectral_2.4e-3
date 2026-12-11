@@ -1,0 +1,14 @@
+# 独立于旧 PyTorch 2.2/CUDA 12.1 神经网络环境。
+# Python 3.13.13；2026-08-01 实测安装组合。
+numpy==2.5.1
+scipy==1.18.0
+pandas==3.0.5
+pyarrow==24.0.0
+scikit-learn==1.9.0
+rdkit==2025.9.5
+lightgbm==4.7.0
+optuna==4.9.0
+tabpfn==8.2.0
+torch==2.13.0
+matplotlib==3.10.8
+pytest==9.1.1

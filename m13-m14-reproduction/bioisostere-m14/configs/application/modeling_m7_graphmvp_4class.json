@@ -1,0 +1,69 @@
+{
+  "schema_version": "1.0.0",
+  "model_name": "M7GraphMVPCrossAttentionDelta-pooled-4Class",
+  "data": {
+    "quality_tiers": ["Tier1_internal", "Tier2_local_not_Tier1"],
+    "endpoints": ["KI", "KD"],
+    "support_set": "S300k",
+    "support_seed": 20260801,
+    "exclude_strong_direction_conflict": true,
+    "mask_four_class_conflict_in_classification": true,
+    "split_seed": 20260801,
+    "test_status": "retired_contaminated_for_m7"
+  },
+  "labels": {
+    "regression": "delta_pactivity_B_minus_A",
+    "four_class_order": [
+      "delta_lt_minus_1",
+      "delta_minus_1_to_0",
+      "delta_0_to_1",
+      "delta_gt_1"
+    ],
+    "four_class_intervals": ["delta<-1", "-1<=delta<0", "0<=delta<=1", "delta>1"],
+    "swap_permutation": [3, 2, 1, 0]
+  },
+  "encoders": {
+    "molecule": "GraphMVP_5layer_GIN_300d_Eq7_frozen",
+    "graphmvp_checkpoint_sha256": "067c89d9b7a1eef199e2071c63fc73b437357048956d692fe6da7ef05d4ebee2",
+    "protein": "facebook/esm2_t12_35M_UR50D_frozen_mean_max",
+    "protein_token_count": 2,
+    "local_edit": "Morgan_radius2_256bit_fragment_and_context"
+  },
+  "architecture": {
+    "dimension": 384,
+    "heads": 8,
+    "cross_layers": 1,
+    "protein_latents": 16,
+    "protein_layers": 2,
+    "dropout": 0.1,
+    "trainable_parameter_count": 6887846
+  },
+  "optimization": {
+    "optimizer": "AdamW",
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "scheduler": "CosineAnnealingLR",
+    "epochs_max": 12,
+    "epochs_min": 8,
+    "early_stopping_patience": 5,
+    "early_stopping_min_delta_r2": 0.001,
+    "batch_size_per_rank": 256,
+    "world_size": 2,
+    "training_precision": "bfloat16",
+    "formal_evaluation_precision": "float32",
+    "huber_delta": 0.5,
+    "classification_loss_weight": 0.2,
+    "gradient_clip_norm": 1.0,
+    "formal_seeds": [20260821, 20260822, 20260823]
+  },
+  "calibration": {
+    "prior_correction": "subtract_log_train_class_weight",
+    "method": "positive_temperature_scaling",
+    "partition": "inner_calibration"
+  },
+  "hardware": {
+    "physical_cuda_devices": [6, 7],
+    "gpu_model": "NVIDIA H200",
+    "distributed_backend": "NCCL"
+  }
+}

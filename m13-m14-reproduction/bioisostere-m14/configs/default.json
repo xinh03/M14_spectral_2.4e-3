@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0.0",
+  "chembl_release": 37,
+  "max_activity_molar": 1e-5,
+  "min_pactivity": 5.0,
+  "supported_standard_types": ["IC50", "EC50", "KI", "KD", "AC50", "XC50", "POTENCY"],
+  "required_standard_relation": "=",
+  "max_molecular_weight": 800.0,
+  "min_assay_confidence_score": 7,
+  "max_cuts": 3,
+  "max_cut_bonds": 20,
+  "max_variable_heavy_atoms": 12,
+  "max_variable_fraction": 0.5,
+  "activity_conserving_delta": 1.0,
+  "target_heterogeneity_iqr_warning": 1.0,
+  "batch_size": 50000,
+  "fragment_commit_interval": 10000,
+  "fragment_workers": 96
+}

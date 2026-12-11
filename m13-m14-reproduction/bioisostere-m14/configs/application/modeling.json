@@ -1,0 +1,523 @@
+{
+  "schema_version": "1.0.0",
+  "contract": "docs/protein_pair_activity_model_AI_SPEC_zh.md",
+  "project_language": "zh-CN",
+  "task": {
+    "name": "protein_sequence_molecular_pair_activity_change",
+    "regression_target": "delta_pactivity",
+    "regression_definition": "destination_pactivity - source_pactivity",
+    "classification": {
+      "labels": ["decreased", "conserved", "increased"],
+      "conserving_abs_delta": 1.0,
+      "boundary_rule": {
+        "decreased": "delta_pactivity < -1.0",
+        "conserved": "-1.0 <= delta_pactivity <= 1.0",
+        "increased": "delta_pactivity > 1.0"
+      },
+      "sensitivity_thresholds": [0.5]
+    },
+    "direction": "source_to_destination",
+    "require_reverse_consistency": true,
+    "use_target_id_as_feature": false,
+    "use_assay_id_as_feature": false
+  },
+  "paths": {
+    "project_venv": ".venv-model",
+    "input_pairs": "data/processed/assay_pairs.parquet",
+    "workspace_database": "data/interim/bioisostere_workspace.sqlite",
+    "sequence_mapping": "data/processed/application/modeling/target_sequences.parquet",
+    "sequence_quarantine": "data/processed/application/modeling/target_sequence_quarantine.parquet",
+    "split_root": "data/processed/application/splits",
+    "feature_cache_root": "data/processed/application/modeling/features",
+    "model_root": "models/application",
+    "run_root": "results/application/modeling/runs",
+    "experiment_registry": "results/application/modeling/experiment_registry.jsonl",
+    "model_card": "docs/model_card_zh.md"
+  },
+  "data": {
+    "streaming_batch_rows": 65536,
+    "require_sequence_provenance": true,
+    "allowed_amino_acids": "ACDEFGHIKLMNPQRSTVWYXBZUO",
+    "max_unknown_residue_fraction": 0.01,
+    "deduplicate_exact_structure_sequence_assay_endpoint": true,
+    "duplicate_resolution": "keep_within_partition_and_apply_cluster_aware_weights",
+    "sample_weight": {
+      "enabled": true,
+      "measurement_mad_floor": 0.1,
+      "maximum_weight_ratio": 10.0,
+      "fit_on": "train"
+    },
+    "forbidden_feature_patterns": [
+      "source_pactivity",
+      "destination_pactivity",
+      "delta_pactivity",
+      "activity_class",
+      "assay_id",
+      "pair_id",
+      "target_id_embedding",
+      "full_data_support",
+      "full_data_effect"
+    ]
+  },
+  "splits": {
+    "seed": 20260731,
+    "ratios": {
+      "train": 0.8,
+      "validation": 0.1,
+      "test": 0.1
+    },
+    "ratio_tolerance": 0.03,
+    "fail_on_giant_component": true,
+    "random_pair_diagnostic_only": true,
+    "definitions": [
+      {
+        "id": "compound_disjoint",
+        "grouping": "compound_pair_graph_connected_components",
+        "required_zero_overlap": ["molecule_id"]
+      },
+      {
+        "id": "scaffold_disjoint",
+        "grouping": "endpoint_bemis_murcko_graph_connected_components",
+        "required_zero_overlap": ["scaffold_component"]
+      },
+      {
+        "id": "target_holdout",
+        "grouping": "target_chembl_id",
+        "required_zero_overlap": ["target_chembl_id"]
+      },
+      {
+        "id": "context_holdout",
+        "grouping": "canonical_context_smiles",
+        "required_zero_overlap": ["context_smiles"]
+      },
+      {
+        "id": "replacement_cold",
+        "grouping": "canonical_undirected_replacement",
+        "required_zero_overlap": ["undirected_replacement"]
+      },
+      {
+        "id": "sequence_cluster_holdout",
+        "grouping": "protein_sequence_cluster",
+        "required_zero_overlap": ["sequence_cluster"]
+      },
+      {
+        "id": "double_cold_sequence_scaffold",
+        "grouping": "bipartite_sequence_cluster_scaffold_components",
+        "required_zero_overlap": ["sequence_cluster", "scaffold_component"]
+      },
+      {
+        "id": "double_cold_target_replacement",
+        "grouping": "bipartite_target_undirected_replacement_components",
+        "required_zero_overlap": ["target_chembl_id", "undirected_replacement"]
+      }
+    ],
+    "sequence_clustering": {
+      "primary_identity_threshold": 0.3,
+      "sensitivity_identity_thresholds": [0.4, 0.5],
+      "coverage_threshold": 0.8,
+      "cluster_tool": "runtime_selected_and_manifested",
+      "require_command_and_output_sha256": true
+    },
+    "lifecycle": {
+      "preprocessors_fit_partition": "train",
+      "calibration_fit_partition": "validation",
+      "test_use_policy": "once_after_candidate_freeze",
+      "release_refit_partitions": ["train", "validation"],
+      "release_refit_must_not_change_test_metrics": true
+    },
+    "mandatory_leakage_checks": [
+      "row_partition_exclusivity",
+      "split_specific_entity_zero_overlap",
+      "reverse_replacement_colocation",
+      "exact_duplicate_colocation",
+      "train_only_preprocessors",
+      "train_only_label_derived_features",
+      "split_manifest_sha256",
+      "test_not_used_for_selection",
+      "double_cold_all_constraints"
+    ]
+  },
+  "features": {
+    "molecule_pair": {
+      "fingerprint": {
+        "kind": "morgan",
+        "radius": 2,
+        "n_bits": 2048,
+        "include_chirality": true,
+        "representations": ["source", "destination", "directed_difference", "absolute_difference"]
+      },
+      "descriptors": [
+        "molecular_weight",
+        "clogp",
+        "tpsa",
+        "hbd",
+        "hba",
+        "rotatable_bonds",
+        "ring_count",
+        "formal_charge"
+      ],
+      "include_descriptor_difference": true,
+      "include_source_destination_fragments": true,
+      "include_context": true,
+      "include_attachment_labels": true
+    },
+    "protein": {
+      "kmer_sizes": [2, 3],
+      "hashed_kmer_dimension": 8192,
+      "max_tokens": 2048,
+      "long_sequence_policy": "overlapping_windows_attention_pool",
+      "window_overlap": 128,
+      "include_length_and_mask": true
+    },
+    "assay_metadata": {
+      "enabled_in_ablation_only": true,
+      "allowed_fields": ["standard_type"],
+      "vocabulary_fit_on": "train",
+      "unknown_token": "__UNKNOWN__"
+    },
+    "cache_key_fields": ["split_sha256", "partition", "feature_config_sha256", "input_sha256"]
+  },
+  "architectures": [
+    {
+      "id": "b0_global",
+      "family": "constant_baseline",
+      "enabled": true
+    },
+    {
+      "id": "b1_train_entity_mean",
+      "family": "train_only_lookup_baseline",
+      "enabled": true,
+      "diagnostic_only": true,
+      "cold_fallback": "train_global_mean_or_prior"
+    },
+    {
+      "id": "b2_fingerprint_protein_kmer",
+      "family": "regularized_linear_or_shallow_tree",
+      "enabled": true
+    },
+    {
+      "id": "m1_dual_tower_mlp",
+      "family": "dual_tower_mlp",
+      "enabled": true,
+      "chemical_encoder": "fingerprint_descriptor_mlp",
+      "protein_encoder": "hashed_kmer_mlp"
+    },
+    {
+      "id": "m2_shared_molecule_protein_cnn",
+      "family": "shared_molecule_encoder_protein_cnn",
+      "enabled": true
+    },
+    {
+      "id": "m3_molecular_gnn_protein_cnn",
+      "family": "molecular_gnn_protein_cnn",
+      "enabled": true
+    },
+    {
+      "id": "m4_molecular_gnn_protein_transformer",
+      "family": "molecular_gnn_protein_transformer",
+      "enabled": true,
+      "promotion_requires_residual_evidence": true
+    },
+    {
+      "id": "m5_optional_pretrained_encoders",
+      "family": "pretrained_chemical_and_or_protein",
+      "enabled": false,
+      "enable_conditions": [
+        "license_audited",
+        "weights_sha256_recorded",
+        "offline_reproduction_passed",
+        "same_split_fair_ablation_available"
+      ]
+    },
+    {
+      "id": "m6_local_edit_pretrained_protein_fusion",
+      "family": "local_edit_esm2_gated_bilinear_fusion",
+      "enabled": true,
+      "chemical_inputs": [
+        "source_destination_endpoint_fingerprints",
+        "source_destination_fragment_fingerprints",
+        "context_fingerprint",
+        "cut_count_and_variable_heavy_total"
+      ],
+      "protein_encoder": "frozen_esm2_t12_35M_full_sequence_overlapping_windows",
+      "fusion": "protein_gated_low_rank_elementwise_interactions",
+      "exact_directional_antisymmetry": true,
+      "promotion_status": "failed_sequence_cluster_validation"
+    }
+  ],
+  "model": {
+    "multitask": true,
+    "regression_head": "mean_and_optional_aleatoric_scale",
+    "classification_head": "three_class_logits",
+    "exact_antisymmetric_regression": true,
+    "reverse_class_probability_constraint": true,
+    "loss": {
+      "regression": "huber",
+      "classification": "class_weighted_cross_entropy",
+      "reverse_consistency": "symmetric_consistency",
+      "weights_search": {
+        "regression": [0.5, 1.0, 2.0],
+        "classification": [0.5, 1.0, 2.0],
+        "reverse_consistency": [0.05, 0.1, 0.2]
+      },
+      "class_weight_cap": 10.0,
+      "class_weights_fit_on": "train"
+    }
+  },
+  "training": {
+    "seed_list": [20260731, 20260801, 20260802],
+    "max_epochs": 100,
+    "minimum_epochs": 8,
+    "early_stopping": {
+      "patience": 10,
+      "minimum_delta": 0.001,
+      "monitor": "validation_composite",
+      "mode": "max"
+    },
+    "optimizer": "adamw",
+    "scheduler": "cosine_with_warmup",
+    "gradient_clip_norm": 1.0,
+    "mixed_precision": "bf16",
+    "allow_tf32": true,
+    "fail_on_nan_or_inf": true,
+    "checkpoint": {
+      "save_best_only": true,
+      "include_optimizer_scheduler_scaler_rng_sampler": true,
+      "resume_requires_hash_compatibility": true
+    },
+    "data_loader": {
+      "num_workers_per_rank": 8,
+      "persistent_workers": true,
+      "pin_memory": true,
+      "prefetch_factor": 2
+    }
+  },
+  "distributed": {
+    "strategy": "pytorch_ddp",
+    "requested_physical_cuda_devices": [6, 7],
+    "expected_logical_cuda_devices_after_mask": [0, 1],
+    "nproc_per_node": 2,
+    "backend": "nccl",
+    "require_preflight_device_probe": true,
+    "requested_gpu_model": "NVIDIA H200",
+    "record_actual_gpu_model": true,
+    "fail_if_fewer_devices": true,
+    "rank_zero_writes_only": true,
+    "distributed_sampler": true,
+    "find_unused_parameters": false
+  },
+  "hyperparameter_search": {
+    "strategy": "successive_halving_with_deterministic_random_fallback",
+    "test_partition_access": false,
+    "maximum_trials_per_architecture": 30,
+    "initial_epoch_budget": 8,
+    "promotion_fraction": 0.3333333333,
+    "final_epoch_budget": 100,
+    "search_space": {
+      "learning_rate": [0.00003, 0.0001, 0.0003, 0.001],
+      "weight_decay": [0.0, 0.00001, 0.0001, 0.001],
+      "batch_size_per_rank": [128, 256, 512],
+      "gradient_accumulation_steps": [1, 2, 4],
+      "hidden_dimension": [256, 512, 768],
+      "dropout": [0.1, 0.2, 0.3],
+      "gnn_layers": [3, 5, 7],
+      "protein_cnn_kernels": [[3, 5, 7], [5, 9, 15]],
+      "protein_transformer_layers": [2, 4, 6],
+      "protein_transformer_heads": [4, 8]
+    },
+    "promotion_score": {
+      "regression_r2_weight": 0.4,
+      "macro_f1_weight": 0.25,
+      "mcc_weight": 0.2,
+      "balanced_accuracy_weight": 0.15,
+      "ece_penalty_weight": 0.1,
+      "worst_slice_penalty_weight": 0.15
+    }
+  },
+  "calibration": {
+    "regression": {
+      "method": "split_conformal",
+      "nominal_coverage": 0.9,
+      "acceptable_coverage_range": [0.87, 0.93]
+    },
+    "classification": {
+      "method": "temperature_scaling",
+      "maximum_ece": 0.05,
+      "report_brier_score": true
+    },
+    "fit_on": "validation"
+  },
+  "evaluation": {
+    "regression_metrics": ["r2", "mae", "rmse", "spearman", "conformal_coverage", "mean_interval_width"],
+    "classification_metrics": [
+      "accuracy",
+      "macro_f1",
+      "micro_f1",
+      "weighted_f1",
+      "mcc",
+      "balanced_accuracy",
+      "per_class_precision_recall_f1",
+      "confusion_matrix",
+      "ovr_auroc",
+      "ovr_auprc",
+      "ece",
+      "brier_score"
+    ],
+    "slices": [
+      "target_seen_status",
+      "sequence_cluster_seen_status",
+      "replacement_seen_status",
+      "context_seen_status",
+      "scaffold_seen_status",
+      "nearest_train_molecule_similarity_bin",
+      "nearest_train_sequence_identity_bin",
+      "replacement_support_bin",
+      "target_family",
+      "standard_type",
+      "evidence_tier",
+      "cut_count",
+      "local_environment_match_level",
+      "activity_cliff_status",
+      "local_global_conflict_status"
+    ],
+    "minimum_slice_size_for_point_claim": 100,
+    "confidence_interval": {
+      "level": 0.95,
+      "method": "group_aware_bootstrap",
+      "resamples": 1000
+    },
+    "reverse_consistency": {
+      "maximum_mean_absolute_regression_error": 0.000001,
+      "maximum_mean_probability_swap_error": 0.001
+    }
+  },
+  "challenge_gates": {
+    "goal_not_guarantee": true,
+    "claim_label": "strict_cold_start_challenge_target_achieved",
+    "must_pass_splits": ["sequence_cluster_holdout", "double_cold_sequence_scaffold"],
+    "minimum_seed_count": 3,
+    "regression": {
+      "minimum_r2": 0.85
+    },
+    "classification": {
+      "minimum_accuracy": 0.9,
+      "minimum_macro_f1": 0.8,
+      "minimum_mcc": 0.75,
+      "minimum_balanced_accuracy": 0.8
+    },
+    "require_calibration_gate": true,
+    "require_all_leakage_checks": true,
+    "require_baselines_and_ablations": true,
+    "require_raw_prediction_metric_recalculation": true,
+    "on_failure": "report_best_honest_result_and_do_not_claim_target_achieved"
+  },
+  "applicability_domain": {
+    "molecule_distance": "nearest_train_tanimoto",
+    "protein_distance": "nearest_train_sequence_identity",
+    "categorical_novelty": ["replacement", "context", "scaffold", "sequence_cluster"],
+    "thresholds_fit_on": "train_and_validation_without_test_labels",
+    "out_of_domain_policy": "return_uncertainty_and_warning_without_definitive_direction_claim"
+  },
+  "experiment_tracking": {
+    "primary_backend": "append_only_jsonl_and_versioned_run_directories",
+    "external_backend": "optional",
+    "required_artifacts": [
+      "run_manifest.json",
+      "metrics.json",
+      "predictions.parquet",
+      "leakage_audit.json",
+      "calibration.json",
+      "slice_metrics.parquet",
+      "decision.json",
+      "artifact_sha256.json"
+    ],
+    "manifest_fields": [
+      "run_id",
+      "created_at_utc",
+      "git_available",
+      "source_tree_sha256",
+      "config_sha256",
+      "input_sha256",
+      "split_sha256",
+      "python_version",
+      "library_versions",
+      "cuda_version",
+      "driver_version",
+      "gpu_models",
+      "seed",
+      "world_size",
+      "start_time",
+      "end_time",
+      "peak_gpu_memory",
+      "status",
+      "termination_reason"
+    ]
+  },
+  "review": {
+    "simulated_top_conference_journal_rounds": 10,
+    "disclosure": "agent_simulated_review_not_real_peer_review",
+    "test_label_guided_changes_forbidden": true,
+    "required_dimensions": [
+      "data_provenance",
+      "deduplication_and_leakage",
+      "split_rigor",
+      "statistical_power",
+      "baseline_fairness",
+      "architecture_rationale",
+      "hyperparameter_selection",
+      "calibration_and_domain",
+      "claim_boundaries",
+      "reproducibility",
+      "web_misinterpretation_risk"
+    ]
+  },
+  "serving": {
+    "feature_flag": "activity_change_model_enabled",
+    "default_enabled": false,
+    "endpoint": "/v1/models/activity-change/predict",
+    "batch_endpoint": "/v1/models/activity-change/predict-batch",
+    "max_sequence_length": 20000,
+    "max_batch_size": 256,
+    "target_sequence_consistency_check": true,
+    "online_sequence_download": false,
+    "separate_empirical_and_model_sections": true,
+    "model_assisted_ranking_requires_user_opt_in": true,
+    "required_response_fields": [
+      "predicted_delta_pactivity",
+      "regression_interval",
+      "class_probabilities",
+      "calibration_status",
+      "applicability_domain",
+      "model_version",
+      "feature_version",
+      "data_version",
+      "direction_definition",
+      "warnings"
+    ]
+  },
+  "monitoring": {
+    "online_metrics": [
+      "request_count",
+      "schema_error_rate",
+      "invalid_structure_rate",
+      "invalid_sequence_rate",
+      "latency_p50_p95_p99",
+      "oom_count",
+      "model_load_status",
+      "gpu_cpu_fallback_count",
+      "out_of_domain_rate"
+    ],
+    "drift_metrics": [
+      "molecule_similarity_distribution",
+      "sequence_identity_distribution",
+      "sequence_length_distribution",
+      "replacement_novelty_rate",
+      "context_novelty_rate",
+      "class_probability_distribution",
+      "prediction_interval_width_distribution"
+    ],
+    "user_click_is_not_ground_truth": true,
+    "online_learning": false,
+    "rollback_on": ["leakage_discovery", "calibration_failure", "critical_inference_bug"]
+  }
+}

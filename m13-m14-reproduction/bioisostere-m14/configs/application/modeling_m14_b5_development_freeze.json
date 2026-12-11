@@ -1,0 +1,139 @@
+{
+  "schema_version": "m14-development-candidate-freeze-v1",
+  "candidate_id": "m14-b5-b4096-three-seed-epoch80",
+  "status": "development_candidate_frozen_pending_code_commit",
+  "created_date": "2026-08-20",
+  "development_only": true,
+  "sealed_test_evaluated": false,
+  "selection": {
+    "checkpoint_rule": "epoch80_last_pt",
+    "ensemble_rule": "equal_weight_arithmetic_mean",
+    "ensemble_weights": [
+      0.3333333333333333,
+      0.3333333333333333,
+      0.3333333333333333
+    ],
+    "validation_fitted_ensemble_weights": false,
+    "seeds": [
+      20260803,
+      20260804,
+      20260805
+    ],
+    "batch_size": 4096,
+    "epochs": 80
+  },
+  "architecture": {
+    "backbone": "m13-fast",
+    "mean": "endpoint-aware antisymmetric",
+    "scale": "heteroscedastic sample-conditional",
+    "detach_scale_features": true,
+    "decoupled_mean_scale_loss": true,
+    "mean_objective": "endpoint-balanced Huber",
+    "scale_objective": "endpoint-balanced Gaussian NLL with detached mean residual",
+    "regression_kd_weight": 0.35,
+    "mean_mse_weight": 0.0,
+    "kd_huber_delta": 0.5,
+    "kd_mean_mse_weight": 0.0
+  },
+  "checkpoints": [
+    {
+      "seed": 20260803,
+      "job_id": "59306762",
+      "artifact": "m14-b5-decoupled-huber-l40s-b4096-80epoch-seed20260803-v1/train/last.pt",
+      "sha256": "6cd8c3a2bcca8cf4211aa4f52c0ecc6e3d0d0471998885cbfb69d082e6c03e24"
+    },
+    {
+      "seed": 20260804,
+      "job_id": "59309832",
+      "artifact": "m14-b5-decoupled-huber-l40s-b4096-80epoch-seed20260804-v1/train/last.pt",
+      "sha256": "2d3aa519aab04048a458899b953a07060cdc29fe2e7c7f9da4eafbee7d6e4095"
+    },
+    {
+      "seed": 20260805,
+      "job_id": "59309833",
+      "artifact": "m14-b5-decoupled-huber-l40s-b4096-80epoch-seed20260805-v1/train/last.pt",
+      "sha256": "f7b5d5529965f1ef62df28982cefa5f4c9382abc610ca526c61494d6a28f1883"
+    }
+  ],
+  "data": {
+    "manifest": "data/processed/application/m12/iid_dev_multiscenario_test/manifest.json",
+    "manifest_sha256": "f4a05295470f8e44cb8e337d0958267219576e53161821eb9f1be0dd6f0e4ee7",
+    "train_artifact_sha256": "43a496425d641e8d428bdf83764f4e79a9e0747574c3e74137f620df740be4a4",
+    "validation_artifact_sha256": "cf42a5a1fc429e2852a7d7c7a2af354090f20e3d00a6d1396903bf1da09b9851",
+    "train_rows": 831480,
+    "validation_rows": 71221,
+    "test_read_during_m14_development": false
+  },
+  "feature_manifests": {
+    "graphmvp": {
+      "artifact": "data/processed/application/m11/features/graphmvp_tokens.manifest.json",
+      "sha256": "c8b360450add6971f99aedfd0ac0c6733bde37337e57568afc2e00658b500641"
+    },
+    "topology": {
+      "artifact": "data/processed/application/m11/features/topology_fragment.manifest.json",
+      "sha256": "c7b8604d7f1d4ecf414b44250e64ddb44d6eda0ad6284c662a7ff502b673a4b3"
+    },
+    "esm2": {
+      "artifact": "data/processed/application/modeling/features/sequence_cluster_holdout/m6_local_edit/esm2_proteins.manifest.json",
+      "sha256": "3b152d68618c0cb51b8b0868b0f9e33c32d52c743dcda153429766a820840429"
+    }
+  },
+  "trained_source": {
+    "base_commit": "67fd5270326c54464048fa096367f116eca798d7",
+    "frozen_code_commit": null,
+    "commit_status": "pending_local_changes_not_committed",
+    "files": {
+      "scripts/application/train_m8_bidirectional_fragment.py": "8792a342b60d29438d657c6ef37cc9a53eab8f70d3dc96f6786d9cf794604330",
+      "src/bioisostere_pipeline/modeling/endpoint_tasks.py": "92221a3c05cfc0fcaa79a509160af3087a6c5cbb63afc23d4a21c37618c7babf",
+      "src/bioisostere_pipeline/modeling/bidirectional_fragment_model.py": "bef9169b9a6e4197f4812fb2cf543561f97d375a0b55f95c9d3d157e1a69bddc"
+    }
+  },
+  "development_validation": {
+    "prediction_artifact": "m14-b5-b4096-three-seed-ensemble-v1/validation_predictions.parquet",
+    "prediction_artifact_sha256": "1a5b09c184c20a292c86fae21ff1ce82caf61a5ea358a964f4b4601ce6e9a2ac",
+    "overall_r2": 0.9068997,
+    "mae": 0.1447083,
+    "rmse": 0.2675422,
+    "ki_r2": 0.9117543,
+    "kd_r2": 0.7945651,
+    "three_seed_single_model_r2_mean": 0.8930171,
+    "three_seed_single_model_r2_sample_sd": 0.0025919,
+    "total_uncertainty_absolute_error_pearson": 0.4108
+  },
+  "calibration": {
+    "artifact": "m14-b5-b4096-three-seed-calibration-v1/calibration_analysis.json",
+    "artifact_sha256": "7d6f3583f021f50ec5c4bd5d577cfb8755e53018467d73b8cf46977f90736552",
+    "split_method": "sha256(evidence_id)[0] < 128",
+    "calibration_rows": 35454,
+    "evaluation_rows": 35767,
+    "endpoint_scale_factors": {
+      "Ki": 0.9215273292465282,
+      "Kd": 1.3014328631680103
+    },
+    "normalized_residual_conformal_quantiles": {
+      "Ki": {
+        "0.8": 0.8096925881032128,
+        "0.95": 1.8519363134891518
+      },
+      "Kd": {
+        "0.8": 1.000680616553222,
+        "0.95": 2.789504028326744
+      }
+    },
+    "independent_evaluation": {
+      "overall_r2": 0.9034905252876481,
+      "mae": 0.1465119288288341,
+      "ki_r2": 0.9100817406339872,
+      "kd_r2": 0.7537304542527947,
+      "conformal_coverage_80": 0.7960690021528224,
+      "conformal_coverage_95": 0.9459557692845361
+    }
+  },
+  "claim_boundaries": [
+    "All reported M14 metrics are development results, not a new sealed test.",
+    "The development validation was repeatedly inspected for architecture, batch, and ensemble selection.",
+    "The historical M12 test boundary is contaminated for confirmatory M14 claims.",
+    "Kd error is heavy-tailed and concentrated by target and assay.",
+    "Batch 4096 doubles optimizer steps per epoch relative to batch 8192; a compute-matched audit is still required."
+  ]
+}

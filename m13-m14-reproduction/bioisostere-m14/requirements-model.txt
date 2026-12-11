@@ -1,0 +1,13 @@
+# 蛋白序列 + 分子对联合建模环境（Python 3.11）
+#
+# 当前 .venv-model 继承本机 UniSBDD CUDA 12.1 环境，以复用已验证的
+# PyTorch/H200 驱动栈。正式发布容器需要按模型卡记录的 CUDA wheel/conda
+# channel 重建；不能仅凭本文件假定任意 PyPI torch wheel 都支持 H200。
+numpy==1.26.4
+pandas==2.2.2
+scipy==1.12.0
+scikit-learn==1.9.0
+pyarrow==24.0.0
+rdkit==2025.9.5
+torch==2.2.1
+torch-geometric==2.5.1

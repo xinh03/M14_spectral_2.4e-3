@@ -1,0 +1,187 @@
+{
+  "schema_version": "1.0.0",
+  "title_zh": "药物化学专家合成仿真 UAT 任务集",
+  "simulation_disclosure_zh": "全部专家、任务、反馈与案例均为可复现的合成仿真，不是真人访谈、真实项目结论、实验结果或临床证据。",
+  "seed": 20260731,
+  "round_count": 20,
+  "experts_per_round": 100,
+  "expert_population": {
+    "count": 100,
+    "id_pattern": "EXPERT-{index:03d}",
+    "assignment": "每位合成专家固定对应一个不同任务；20 轮中保持任务不变，以便纵向回归。",
+    "role_cycle": [
+      "先导化合物优化药化专家",
+      "激酶项目药化专家",
+      "GPCR 项目药化专家",
+      "离子通道与安全药理专家",
+      "DMPK/代谢稳定性药化专家",
+      "抗感染项目药化专家",
+      "中枢神经项目药化专家",
+      "肿瘤项目药化专家",
+      "计算辅助药化专家",
+      "药化项目负责人"
+    ],
+    "experience_cycle": ["5 年", "8 年", "12 年", "15 年", "20 年"],
+    "program_stage_cycle": ["hit-to-lead", "lead optimization", "候选化合物遴选", "备选系列评估"],
+    "risk_style_cycle": ["证据保守型", "多参数平衡型", "探索型", "安全优先型", "选择性优先型"]
+  },
+  "variant_sets": [
+    {
+      "variant": "A",
+      "smiles": "CCOc1ccc(C(=O)N)cc1",
+      "primary_target": "CHEMBL203",
+      "target_hint": "EGFR",
+      "replacement_hint": "Cl[*:1]>>F[*:1]"
+    },
+    {
+      "variant": "B",
+      "smiles": "CCN1CCC(c2ccc(Cl)cc2)CC1",
+      "primary_target": "CHEMBL217",
+      "target_hint": "D2 receptor",
+      "replacement_hint": "Cl[*:1]>>C#N[*:1]"
+    },
+    {
+      "variant": "C",
+      "smiles": "COc1ncc(NC(=O)C2CC2)cc1F",
+      "primary_target": "CHEMBL279",
+      "target_hint": "VEGFR2",
+      "replacement_hint": "F[*:1]>>Cl[*:1]"
+    },
+    {
+      "variant": "D",
+      "smiles": "CC(C)c1nc(NC(=O)N2CCOCC2)sc1",
+      "primary_target": "CHEMBL240",
+      "target_hint": "KCNH2/hERG",
+      "replacement_hint": "C[*:1]>>N[*:1]"
+    },
+    {
+      "variant": "E",
+      "smiles": "O=C(NCc1ccc(F)cc1)c1ccncc1",
+      "primary_target": "CHEMBL301",
+      "target_hint": "CYP2D6",
+      "replacement_hint": "c1ccccc1[*:1]>>c1ncccc1[*:1]"
+    }
+  ],
+  "task_archetypes": [
+    {
+      "code": "KNOWN_TARGET",
+      "category_zh": "给定主靶点的候选替换",
+      "goal_zh": "输入分子与主靶点，找出可替换位点并按该靶点直接历史证据排序。",
+      "requirements": ["molecule_input", "optional_target_mode", "site_detection", "target_specific_recommendation", "target_specific_effect", "ranking_explanation"]
+    },
+    {
+      "code": "UNKNOWN_TARGET",
+      "category_zh": "未给主靶点的探索",
+      "goal_zh": "不指定主靶点，基于跨靶点历史证据和局部环境提出可复核设计假设。",
+      "requirements": ["molecule_input", "no_target_mode", "site_detection", "global_recommendation", "evidence_boundary"]
+    },
+    {
+      "code": "TARGET_FAMILY",
+      "category_zh": "同家族靶点统计",
+      "goal_zh": "围绕给定靶点汇总同家族靶点中的替换效应、覆盖与方向一致性。",
+      "requirements": ["target_search", "target_class_metadata", "target_family_stats", "family_consistency", "family_member_drilldown"]
+    },
+    {
+      "code": "TARGET_TYPE",
+      "category_zh": "同类型靶点统计",
+      "goal_zh": "比较同类型靶点中的替换规则统计并识别可迁移与不可迁移证据。",
+      "requirements": ["target_search", "same_type_stats", "type_specific_recommendation", "heterogeneity_warning"]
+    },
+    {
+      "code": "RULE_ON_TARGET",
+      "category_zh": "特定靶点内特定替换",
+      "goal_zh": "直接检索一个 replacement 在指定靶点内的提高、降低、保持及代表 pair。",
+      "requirements": ["replacement_search", "target_specific_effect", "effect_distribution", "representative_cases", "direction_reversal"]
+    },
+    {
+      "code": "FAMILY_RECOMMEND",
+      "category_zh": "家族约束推荐",
+      "goal_zh": "只使用主靶点家族历史证据生成候选，并与全局推荐并排比较。",
+      "requirements": ["target_family_stats", "family_specific_recommendation", "global_family_comparison", "ranking_explanation"]
+    },
+    {
+      "code": "SELECTIVITY",
+      "category_zh": "选择性改善",
+      "goal_zh": "比较主靶点与指定脱靶的直接 pair，识别可能改善或恶化选择性的替换。",
+      "requirements": ["target_specific_recommendation", "direct_selectivity", "off_target_input", "selectivity_boundary"]
+    },
+    {
+      "code": "SAFETY",
+      "category_zh": "安全药理警示",
+      "goal_zh": "检查候选替换是否在安全相关靶点上出现活性增强并说明无记录的含义。",
+      "requirements": ["safety_panel", "safety_direction", "missing_is_not_safe", "safety_drilldown"]
+    },
+    {
+      "code": "METABOLISM",
+      "category_zh": "代谢相关风险",
+      "goal_zh": "检查 CYP 等代谢相关靶点中的历史方向、覆盖和不确定性。",
+      "requirements": ["metabolism_panel", "safety_direction", "target_specific_effect", "evidence_boundary"]
+    },
+    {
+      "code": "EXACT_CONTEXT",
+      "category_zh": "完整局部环境一致",
+      "goal_zh": "优先显示完整 context 相同的替换，并查看局部与全局统计。",
+      "requirements": ["exact_context_match", "local_environment_ranking", "local_global_comparison", "environment_explanation"]
+    },
+    {
+      "code": "RADIUS_CONTEXT",
+      "category_zh": "半径局部环境一致",
+      "goal_zh": "在完整 context 不同但连接点半径环境一致时发现可迁移规则。",
+      "requirements": ["radius_environment_match", "local_environment_ranking", "environment_method_version", "environment_explanation"]
+    },
+    {
+      "code": "LOCAL_GLOBAL_CONFLICT",
+      "category_zh": "局部与全局方向冲突",
+      "goal_zh": "当局部与全局活性方向相反时突出冲突并避免给出单一乐观结论。",
+      "requirements": ["local_global_comparison", "conflict_warning", "display_primary_rule", "evidence_boundary"]
+    },
+    {
+      "code": "SPARSE",
+      "category_zh": "稀疏证据",
+      "goal_zh": "评估仅有少量 pair 或单靶点记录的替换并获得清晰的不足提示。",
+      "requirements": ["sparse_warning", "support_counts", "threshold_disclosure", "evidence_boundary"]
+    },
+    {
+      "code": "HETEROGENEOUS",
+      "category_zh": "跨 assay/靶点异质性",
+      "goal_zh": "识别方向分散、不同靶点不一致或 assay 构成复杂的规则。",
+      "requirements": ["effect_distribution", "heterogeneity_warning", "target_landscape", "assay_provenance"]
+    },
+    {
+      "code": "REVERSE",
+      "category_zh": "反向替换",
+      "goal_zh": "从规范 replacement 的反向查看全部统计，确保方向、分布和案例同步翻转。",
+      "requirements": ["direction_reversal", "reverse_distribution", "reverse_cases", "download_direction"]
+    },
+    {
+      "code": "FUZZY_TARGET",
+      "category_zh": "靶点模糊检索",
+      "goal_zh": "用名称片段或拼写近似找到靶点，查看类别并带入推荐。",
+      "requirements": ["target_search", "fuzzy_target_search", "target_examples", "target_class_metadata"]
+    },
+    {
+      "code": "EXPORT_AUDIT",
+      "category_zh": "导出与审计追溯",
+      "goal_zh": "导出机器可读结果并追溯数据版本、方向、assay、文献与限制。",
+      "requirements": ["multi_format_export", "provenance", "assay_provenance", "download_direction"]
+    },
+    {
+      "code": "CASE_REVIEW",
+      "category_zh": "原始 pair 复核",
+      "goal_zh": "从聚合统计下钻到带高亮结构、靶点、assay 与文献来源的代表 pair。",
+      "requirements": ["representative_cases", "structure_highlight", "assay_provenance", "result_explanation"]
+    },
+    {
+      "code": "CONSERVE_ACTIVITY",
+      "category_zh": "保持活性的性质优化",
+      "goal_zh": "筛选历史上活性基本不变的替换，为后续溶解度或代谢优化保留空间。",
+      "requirements": ["effect_distribution", "conserving_statistics", "result_filters", "evidence_boundary"]
+    },
+    {
+      "code": "MULTIPARAMETER",
+      "category_zh": "多参数决策",
+      "goal_zh": "同时权衡主靶点、家族、选择性、安全、局部环境和证据覆盖，形成实验优先级。",
+      "requirements": ["target_specific_effect", "target_family_stats", "direct_selectivity", "safety_panel", "local_environment_ranking", "comparison_workspace", "ranking_explanation"]
+    }
+  ]
+}
